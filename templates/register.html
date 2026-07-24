@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}가입 - 언더칩스{% endblock %}
+{% block content %}
+<div class="auth-wrap panel">
+  <h1 class="title" style="text-align:center; color: var(--gold);">UNDERCHIPS</h1>
+  <p class="subtitle" style="text-align:center;">가짜 칩으로만 노는 장난 카지노</p>
+
+  <form method="post">
+    <div class="field">
+      <label>아이디</label>
+      <input type="text" name="username" maxlength="32" required autofocus>
+    </div>
+    <div class="field">
+      <label>비밀번호</label>
+      <input type="password" name="password" required>
+    </div>
+    <button class="btn" type="submit">가입하고 1000칩 받기</button>
+  </form>
+
+  <div class="switch-link">이미 계정이 있나요? <a href="{{ url_for('login') }}">로그인</a></div>
+</div>
+{% endblock %}

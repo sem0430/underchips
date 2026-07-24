@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}블랙잭 - 언더칩스{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1 class="title">🂡 블랙잭</h1>
+  <p class="subtitle">딜러는 17 이상에서 멈춥니다 · 블랙잭은 1.5배</p>
+
+  <div id="bet-stage">
+    <div class="field">
+      <label>베팅 금액 (보유: <span id="balance-display">{{ current_user.balance }}</span>)</label>
+      <input type="number" id="bet-input" min="1" max="{{ current_user.balance }}" value="50">
+      <div class="chip-row">
+        <button type="button" class="chip-btn" onclick="chipPreset('bet-input',10)">10</button>
+        <button type="button" class="chip-btn" onclick="chipPreset('bet-input',50)">50</button>
+        <button type="button" class="chip-btn" onclick="chipPreset('bet-input',100)">100</button>
+      </div>
+    </div>
+    <button class="btn" id="deal-btn" onclick="dealHand()">딜</button>
+  </div>
+
+  <div class="bj-table" id="bj-table" style="display:none; margin-top:20px;">
+    <div class="bj-row">
+      <div class="bj-label">딜러</div>
+      <div class="hand" id="dealer-hand"></div>
+      <div class="hand-value" id="dealer-value"></div>
+    </div>
+    <div class="bj-row">
+      <div class="bj-label">플레이어</div>
+      <div class="hand" id="player-hand"></div>
+      <div class="hand-value" id="player-value"></div>
+    </div>
+
+    <div class="bj-actions" id="bj-actions">
+      <button class="btn" onclick="hit()">히트</button>
+      <button class="btn btn-magenta" onclick="stand()">스탠드</button>
+    </div>
+
+    <div id="bj-result"></div>
+    <button class="btn" id="again-btn" style="display:none; margin-top:14px;" onclick="resetTable()">다시 하기</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CARD_SUITS = ['♠','♥','♦','♣'];
+
+function cardHTML(rank, faceDown=false) {
+  if (faceDown) return `<div class="card back"></div>`;
+  const suit = CARD_SUITS[Math.floor(Math.random() * CARD_SUITS.length)];
+  return `<div class="card">${rank}${suit}</div>`;
+}
+
+function renderHand(elId, cards, hideLast=false) {
+  const el = document.getElementById(elId);
+  el.innerHTML = cards.map((c, i) =>
+    (hideLast && i === cards.length - 1) ? cardHTML(c, true) : cardHTML(c)
+  ).join('');
+}
+
+async function dealHand() {
+  const bet = document.getElementById('bet-input').value;
+  const res = await fetch("{{ url_for('blackjack_start') }}", {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: `bet=${encodeURIComponent(bet)}`
+  });
+  const data = await res.json();
+  if (data.error) { alert(data.error); return; }
+
+  document.getElementById('bet-stage').style.display = 'none';
+  document.getElementById('bj-table').style.display = 'block';
+  document.getElementById('bj-result').innerHTML = '';
+  document.getElementById('again-btn').style.display = 'none';
+
+  if (data.outcome) {
+    // natural blackjack, already settled
+    showSettled(data);
+    return;
+  }
+
+  document.getElementById('bj-actions').style.display = 'flex';
+  renderHand('player-hand', data.player);
+  document.getElementById('player-value').textContent = data.player_value;
+  renderHand('dealer-hand', [data.dealer_shown, '?'], true);
+  document.getElementById('dealer-value').textContent = '?';
+}
+
+async function hit() {
+  const res = await fetch("{{ url_for('blackjack_hit') }}", { method: 'POST' });
+  const data = await res.json();
+  if (data.error) { alert(data.error); return; }
+
+  renderHand('player-hand', data.player);
+  document.getElementById('player-value').textContent = data.player_value;
+
+  if (data.outcome) showSettled(data);
+}
+
+async function stand() {
+  const res = await fetch("{{ url_for('blackjack_stand') }}", { method: 'POST' });
+  const data = await res.json();
+  showSettled(data);
+}
+
+function showSettled(data) {
+  document.getElementById('bj-actions').style.display = 'none';
+  renderHand('dealer-hand', data.dealer || []);
+  document.getElementById('dealer-value').textContent = data.dealer_value ?? '';
+  if (data.player) {
+    renderHand('player-hand', data.player);
+    document.getElementById('player-value').textContent = data.player_value;
+  }
+
+  const labels = {win: '승리!', lose: '패배', push: '무승부', bust: '버스트', blackjack: '블랙잭!'};
+  const cls = data.delta > 0 ? 'result-win' : (data.delta === 0 ? 'result-push' : 'result-lose');
+  document.getElementById('bj-result').innerHTML =
+    `<div class="result-banner ${cls}">${labels[data.outcome] || data.outcome} (${data.delta >= 0 ? '+' : ''}${data.delta})</div>`;
+
+  document.getElementById('again-btn').style.display = 'block';
+  if (data.balance !== undefined) {
+    document.getElementById('balance-display').textContent = data.balance;
+    updateWallet(data.balance);
+  }
+}
+
+function resetTable() {
+  document.getElementById('bj-table').style.display = 'none';
+  document.getElementById('bet-stage').style.display = 'block';
+}
+</script>
+{% endblock %}

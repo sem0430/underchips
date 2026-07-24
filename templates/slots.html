@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}슬롯 - 언더칩스{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1 class="title">🎰 슬롯</h1>
+  <p class="subtitle">세 개가 같으면 배당, 두 개만 같아도 본전은 건집니다</p>
+
+  <div class="slot-machine">
+    <div class="reels">
+      {% for s in (result.reels if result else ['❔','❔','❔']) %}
+      <div class="reel {{ 'spin' if result }}">{{ s }}</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if result %}
+  <div class="result-banner {{ 'result-win' if result.delta > 0 else ('result-push' if result.delta == 0 else 'result-lose') }}">
+    {{ '%+d 칩' % result.delta }}
+  </div>
+  {% endif %}
+
+  <form method="post" class="bet-form" style="flex-direction:column; align-items:stretch;">
+    <div class="field">
+      <label>베팅 금액 (보유: {{ current_user.balance }})</label>
+      <input type="number" name="bet" id="bet-input" min="1" max="{{ current_user.balance }}" value="50" required>
+      <div class="chip-row">
+        <button type="button" class="chip-btn" onclick="chipPreset('bet-input',10)">10</button>
+        <button type="button" class="chip-btn" onclick="chipPreset('bet-input',50)">50</button>
+        <button type="button" class="chip-btn" onclick="chipPreset('bet-input',100)">100</button>
+        <button type="button" class="chip-btn" onclick="chipPreset('bet-input','{{ current_user.balance }}')">ALL IN</button>
+      </div>
+    </div>
+    <button class="btn" type="submit">스핀</button>
+  </form>
+
+  <div class="paytable">
+    <span>🍒🍒🍒 x2</span>
+    <span>🍋🍋🍋 x2</span>
+    <span>🔔🔔🔔 x4</span>
+    <span>⭐⭐⭐ x6</span>
+    <span>💎💎💎 x10</span>
+    <span>7️⃣7️⃣7️⃣ x25</span>
+    <span>둘만 일치 → 본전</span>
+  </div>
+</div>
+{% endblock %}

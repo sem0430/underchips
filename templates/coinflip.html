@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}홀짝 - 언더칩스{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1 class="title">🪙 홀짝</h1>
+  <p class="subtitle">앞/뒤를 맞추면 베팅 금액만큼 받습니다</p>
+
+  {% if result %}
+  <div class="coin">{{ '앞' if result.outcome == 'heads' else '뒤' }}</div>
+  <div class="result-banner {{ 'result-win' if result.win else 'result-lose' }}">
+    {{ '적중! +' ~ result.delta if result.win else '틀렸습니다 ' ~ result.delta }}
+  </div>
+  {% endif %}
+
+  <form method="post" style="margin-top:24px;">
+    <div class="pick-row">
+      <button type="submit" name="pick" value="heads" class="pick-btn">앞 (Heads)</button>
+      <button type="submit" name="pick" value="tails" class="pick-btn">뒤 (Tails)</button>
+    </div>
+    <div class="field">
+      <label>베팅 금액 (보유: {{ current_user.balance }})</label>
+      <input type="number" name="bet" id="bet-input" min="1" max="{{ current_user.balance }}" value="50" required>
+      <div class="chip-row">
+        <button type="button" class="chip-btn" onclick="chipPreset('bet-input',10)">10</button>
+        <button type="button" class="chip-btn" onclick="chipPreset('bet-input',50)">50</button>
+        <button type="button" class="chip-btn" onclick="chipPreset('bet-input',100)">100</button>
+        <button type="button" class="chip-btn" onclick="chipPreset('bet-input','{{ current_user.balance }}')">ALL IN</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

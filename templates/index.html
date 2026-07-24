@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}로비 - 언더칩스{% endblock %}
+{% block content %}
+<h1 class="title">환영합니다, {{ current_user.username }}</h1>
+<p class="subtitle">플레이할 게임을 선택하세요</p>
+
+<div class="game-grid">
+  <a class="game-card" href="{{ url_for('slots') }}">
+    <span class="game-emoji">🎰</span>
+    <div class="game-name">슬롯</div>
+    <div class="game-desc">세 릴을 맞춰보세요</div>
+  </a>
+  <a class="game-card" href="{{ url_for('blackjack') }}">
+    <span class="game-emoji">🂡</span>
+    <div class="game-name">블랙잭</div>
+    <div class="game-desc">딜러와 21 대결</div>
+  </a>
+  <a class="game-card" href="{{ url_for('coinflip') }}">
+    <span class="game-emoji">🪙</span>
+    <div class="game-name">홀짝</div>
+    <div class="game-desc">앞뒤 맞추면 2배</div>
+  </a>
+</div>
+
+<div class="tx-list">
+  <div class="bj-label">최근 내역</div>
+  {% if recent %}
+    {% for tx in recent %}
+    <div class="tx-row">
+      <span>{{ tx.kind }} {% if tx.note %}· {{ tx.note }}{% endif %}</span>
+      <span class="{{ 'tx-pos' if tx.delta >= 0 else 'tx-neg' }}">{{ '%+d' % tx.delta }}</span>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="subtitle">아직 플레이 기록이 없습니다.</p>
+  {% endif %}
+</div>
+{% endblock %}
